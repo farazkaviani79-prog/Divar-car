@@ -1,0 +1,48 @@
+name: Unzip uploaded zip
+
+on:
+  push:
+    paths: ['*.zip']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract zip files
+        run: |
+          shopt -s nullglob dotglob
+          for z in *.zip; do
+            echo "Extracting $z"
+            tmp=$(mktemp -d)
+            unzip -oq "$z" -d "$tmp"
+            rm -rf "$tmp/__MACOSX"
+            entries=("$tmp"/*)
+            # اگر داخل zip فقط یک پوشه بود، محتوای آن پوشه را به ریشه‌ی repo بیاور
+            if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ]; then
+              src="${entries[0]}"
+            else
+              src="$tmp"
+            fi
+            # GitHub اجازه نمی‌دهد workflow فایل‌های .github را تغییر دهد
+            rm -rf "$src/.github"
+            cp -a "$src"/. .
+            git rm -q "$z" 2>/dev/null || rm -f "$z"
+          done
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+          else
+            git commit -m "Extract uploaded zip"
+            git push
+          fi
