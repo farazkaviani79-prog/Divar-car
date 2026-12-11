@@ -48,6 +48,13 @@ export default async function Home() {
                     {a.median_price ? ` · میانه ${fmtToman(a.median_price)}` : ''}
                   </span>
                   {pct > 0 && <span className="badge">{fmtNum(pct)}٪ زیر بازار</span>}
+                  <span className="meta">
+                    {a.condition === 'healthy'
+                      ? '🛡 بدنه و شاسی سالم'
+                      : a.condition === 'damaged'
+                      ? '⚠️ بدنه/شاسی آسیب‌دیده'
+                      : '❔ وضعیت بدنه/شاسی اعلام نشده'}
+                  </span>
                 </div>
               </a>
             );
