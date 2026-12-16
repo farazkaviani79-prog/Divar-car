@@ -1,0 +1,5 @@
+[
+ {"id":3,"label":"پراید مدل ۸۵","year_min":1385,"year_max":1385,"km_max":null,"max_price":null,"discount_pct":10,"condition_mode":"strict","file":"w3.txt"},
+ {"id":4,"label":"کوییک","year_min":1390,"year_max":1404,"km_max":null,"max_price":null,"discount_pct":10,"condition_mode":"strict","file":"w4.txt"},
+ {"id":6,"label":"پراید ۱۳۱","year_min":1385,"year_max":1395,"km_max":null,"max_price":null,"discount_pct":10,"condition_mode":"strict","file":"w6.txt"}
+]
