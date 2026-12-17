@@ -91,3 +91,7 @@ fetch('/api/bale/setup', { headers: { 'x-admin-key': prompt('ADMIN_PASSWORD') } 
 - `app/watches/page.js` — مدیریت مدل‌ها
 - `app/api/scan` — اسکن (فراخوانی توسط GitHub Actions)
 - `app/api/debug` — تست اتصال به دیوار
+
+
+## موتور قیمت‌گذاری
+**V2 موتور اصلی و پیش‌فرض است** (نیازی به متغیر محیطی نیست). V1 فقط برای بازگشت اضطراری است: در Vercel متغیر `PRICING_ENGINE=v1` را بگذار و Redeploy کن؛ برای برگشت به V2 متغیر را حذف کن و دوباره Redeploy کن. جزئیات و قواعد: `AGENTS.md` و `docs/PRICING_V2.md` (بخش ۱۱).
