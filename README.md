@@ -47,9 +47,19 @@
 3. **Deploy**.
 
 ### ۵. تست اتصال به دیوار (مهم)
-در مرورگر باز کن:
+رمز دیگر در URL پذیرفته نمی‌شود (در تاریخچه‌ی مرورگر و لاگ‌ها می‌ماند). احراز هویت فقط با هدر است.
+صفحه‌ی سایتت را باز کن، F12 ← Console و این را بچسبان (رمز را `prompt` می‌پرسد و ذخیره نمی‌شود):
+```js
+fetch('/api/debug?q=' + encodeURIComponent('پژو 207'), { headers: { 'x-admin-key': prompt('ADMIN_PASSWORD') } })
+  .then(r => r.json()).then(j => console.log(JSON.stringify(j, null, 1)))
 ```
-https://<your-app>.vercel.app/api/debug?key=<ADMIN_PASSWORD>&q=پژو 207
+معادل با curl: `curl -H "x-admin-key: $ADMIN_PASSWORD" "https://<your-app>.vercel.app/api/debug?q=پژو 207"`
+(روش دوم: `Authorization: Bearer <CRON_SECRET>`). بدون هدر ⇒ ۴۰۱؛ اگر `?key=` را هم بفرستی ⇒ ۴۰۰.
+
+تنظیم webhook ربات (`/api/bale/setup`) هم همین‌طور است:
+```js
+fetch('/api/bale/setup', { headers: { 'x-admin-key': prompt('ADMIN_PASSWORD') } })
+  .then(r => r.json()).then(j => console.log(JSON.stringify(j, null, 1)))
 ```
 - اگر `postsFound` بیشتر از صفر بود و `firstPostParsed` قیمت/سال/کارکرد داشت → همه‌چیز درست است.
 - اگر `error` با `HTTP 403` یا `451` دیدی → دیوار IP سرورهای خارج از ایران را بسته. راه‌حل در پایین.

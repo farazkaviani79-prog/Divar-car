@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test tests/pricing.test.mjs",
+    "test": "node --no-warnings --import ./tests/register.mjs --test tests/pricing.test.mjs tests/fixes.test.mjs tests/pool.test.mjs tests/scanner.test.mjs tests/routes-auth.test.mjs",
     "backtest": "node tests/backtest.mjs",
     "simulate": "node tests/simulate.mjs"
   },

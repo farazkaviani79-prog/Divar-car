@@ -1,7 +1,10 @@
-// تست اتصال به دیوار:
-//   /api/debug?key=رمز_ادمین&q=پژو 207       ← جستجو
-//   /api/debug?key=رمز_ادمین&token=waaY5WSX  ← یک آگهی (وضعیت بدنه/شاسی)
+// تست اتصال به دیوار. احراز هویت فقط با هدر (رمز هرگز در URL نیست):
+//   x-admin-key: <ADMIN_PASSWORD>   یا   Authorization: Bearer <CRON_SECRET>
+//   GET /api/debug?q=پژو 207        ← جستجو
+//   GET /api/debug?token=waaY5WSX   ← یک آگهی (وضعیت بدنه/شاسی)
 import { searchCars, getPost } from '@/lib/divar';
+import { isAdmin } from '@/lib/db';
+import { adminGuard } from '@/lib/adminGuard';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,9 +22,9 @@ const view = (p) =>
   };
 
 export async function GET(req) {
+  const denied = adminGuard(req, isAdmin);
+  if (denied) return denied;
   const url = new URL(req.url);
-  if (!process.env.ADMIN_PASSWORD || url.searchParams.get('key') !== process.env.ADMIN_PASSWORD)
-    return Response.json({ error: 'unauthorized' }, { status: 401 });
 
   try {
     const token = url.searchParams.get('token');
