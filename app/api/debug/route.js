@@ -18,6 +18,7 @@ const view = (p) =>
     bodyNote: p.bodyNote,
     chassisNote: p.chassisNote,
     declared: p.declared,
+    conflict: p.conflict,
     fields: p.fields,
   };
 
