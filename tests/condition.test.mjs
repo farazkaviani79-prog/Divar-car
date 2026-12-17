@@ -162,3 +162,49 @@ test('V1 (کد قدیمی دست‌نخورده): condOk سخت‌گیرانه �
   assert.equal(a.isDeal, true);
   assert.equal(b.isDeal, false);
 });
+
+// ---------- آگهی واقعی (۲۰۶ تیپ ۲، مدل ۹۹؛ ۱۷ آذر ۱۴۰۵) ----------
+const REAL_DESC = `باسلام
+۲۰۶تیپ دو مدل۹۸/۱۲/۱۲
+کاپوت و درب راننده بدون ضعف رنگ دارد
+۶۵هزارتا کارکرد به شرط کارشناسی
+تک برگ سند
+دریچه گاز سیمی ،گیربکس کامل تیپ۵ فابریک کارخانه
+فنی سواری بدون کوچک ترین صدا درصد به شرط مکانیک شما
+بدنه بدون نیش و قری
+زاپاس زیرش نرفته
+تا برج ۱۲ بیمه دارد`;
+const REAL_ROWS = [['موتور', 'سالم'], ['وضعیت شاسی‌ها', 'سالم و پلمپ'], ['بدنه', 'سالم و بی‌خط و خش'], ['گیربکس', 'سالم و پلمپ']];
+
+test('آگهی واقعی: عنوان «وضعیت شاسی‌ها» (جمع) خوانده می‌شود', () => {
+  const r = readCondition(J(REAL_ROWS), '');
+  assert.equal(r.declared['شاسی'], 'سالم و پلمپ');
+  assert.equal(r.condition, 'healthy'); // بدون توضیحات متناقض
+});
+
+test('آگهی واقعی: «کاپوت و درب راننده … رنگ دارد» با بدنه‌ی «سالم و بی‌خط و خش» ⇒ مغایرت بدنه، شاهد فقط همان خط', () => {
+  const r = readCondition(J(REAL_ROWS), REAL_DESC);
+  assert.equal(r.condition, 'unknown');
+  assert.equal(r.conflict?.body, true);
+  assert.equal(r.conflict.chassis, false);
+  assert.deepEqual(r.conflict.evidence, ['بدنه: «کاپوت و درب راننده بدون ضعف رنگ دارد»']);
+  assert.equal(r.declared['بدنه'], 'سالم و بی‌خط و خش');
+  assert.match(r.bodyNote, /مغایرت/);
+  assert.equal(r.chassisNote, 'شاسی: سالم و پلمپ (فروشنده)');
+});
+
+test('ردیف‌های ارزیابی در یک ظرف مشترک: مقدار موتور/گیربکس هرگز به بدنه یا شاسی نسبت داده نمی‌شود', () => {
+  // فقط «بدنه» و موتور و گیربکس (شاسی ذکر نشده) — پیش‌تر مقدار «سالم»ِ موتور به بدنه نسبت داده می‌شد
+  const r = readCondition(J([['موتور', 'سالم'], ['بدنه', 'رنگ‌شدگی'], ['گیربکس', 'سالم و پلمپ']]), '');
+  assert.equal(r.declared['بدنه'], 'رنگ‌شدگی');
+  assert.equal(r.condition, 'damaged');
+  const r2 = readCondition(J([['موتور', 'سالم'], ['گیربکس', 'سالم و پلمپ']]), '');
+  assert.equal(r2.declared['بدنه'], undefined);
+  assert.equal(r2.declared['شاسی'], undefined);
+  assert.equal(r2.condition, 'unknown');
+});
+
+test('هر خط توضیحات بند جداست (شاهد کل متن نیست)', () => {
+  const a = analyzeText('بدنه سالم\nیک در تعویض شده\nموتور عالی');
+  assert.deepEqual(a.body.bad, ['یک در تعویض شده']);
+});
