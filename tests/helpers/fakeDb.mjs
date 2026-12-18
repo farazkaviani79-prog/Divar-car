@@ -24,6 +24,8 @@ export function makeDb({ tables = {}, serverCap = 1000, hideAfter = null, failSe
       upsert(p, o) { st.op = 'upsert'; st.payload = p; st.opts = o; return b; },
       insert(p) { st.op = 'insert'; st.payload = p; return b; },
       delete() { st.op = 'delete'; return b; },
+      single() { st.single = true; return b; },
+      maybeSingle() { st.single = true; return b; },
       then(res, rej) {
         let out;
         if (st.op === 'select') {
@@ -38,7 +40,7 @@ export function makeDb({ tables = {}, serverCap = 1000, hideAfter = null, failSe
               slice = all.slice(f, Math.min(t, f + serverCap - 1) + 1);
               if (hideAfter != null) slice = all.slice(f, Math.min(t + 1, hideAfter)).slice(0, serverCap);
             } else slice = all.slice(0, Math.min(st.limit ?? serverCap, serverCap));
-            out = { data: slice.map((r) => ({ ...r })), error: null, count: st.wantCount ? total : null };
+            out = { data: st.single ? (slice[0] ? { ...slice[0] } : null) : slice.map((r) => ({ ...r })), error: null, count: st.wantCount ? total : null };
           }
         } else if (st.op === 'update') {
           const hit = rows().filter(matches);
@@ -48,7 +50,12 @@ export function makeDb({ tables = {}, serverCap = 1000, hideAfter = null, failSe
         } else if (st.op === 'upsert' || st.op === 'insert') {
           const arr = Array.isArray(st.payload) ? st.payload : [st.payload];
           log.push({ op: st.op, table, n: arr.length });
-          for (const r of arr) if (!(st.opts?.ignoreDuplicates && rows().some((x) => x.token === r.token))) rows().push({ ...r });
+          for (const r of arr) {
+            const key = st.opts?.onConflict || (table === 'bot_state' ? 'chat_id' : null);
+            const ex = key ? rows().find((x) => x[key] === r[key]) : null;
+            if (ex && !st.opts?.ignoreDuplicates) Object.assign(ex, r);
+            else if (!(st.opts?.ignoreDuplicates && rows().some((x) => x.token === r.token))) rows().push({ ...r });
+          }
           out = { data: null, error: null };
         } else {
           log.push({ op: st.op, table });
