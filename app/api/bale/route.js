@@ -5,7 +5,7 @@ import { runAll } from '@/lib/scanner';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function POST(req) {
   const s = new URL(req.url).searchParams.get('s');
@@ -24,7 +24,7 @@ export async function POST(req) {
     if (result === 'scan') {
       after(async () => {
         try {
-          await reportScan(await runAll(40_000));
+          await reportScan(await runAll(240_000));
         } catch (e) {
           await reportScan([{ watch: 'اسکن', error: String(e.message || e) }]);
         }
