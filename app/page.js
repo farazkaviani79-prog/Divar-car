@@ -13,13 +13,19 @@ function ago(iso) {
 }
 
 export default async function Home() {
+  // این صفحه فقط فرصت‌های «لیست اصلی» را نشان می‌دهد؛ ماشین‌های کاربران (owner_chat_id) خصوصی‌اند
+  const { data: ws } = await db().from('watches').select('id,owner_chat_id');
+  const mainIds = (ws || []).filter((w) => !w.owner_chat_id).map((w) => w.id);
   const [{ data: deals, error }, { count }] = await Promise.all([
-    db()
-      .from('ads')
-      .select('*, watches(label)')
-      .eq('is_deal', true)
-      .order('created_at', { ascending: false })
-      .limit(60),
+    mainIds.length
+      ? db()
+          .from('ads')
+          .select('*, watches(label)')
+          .in('watch_id', mainIds)
+          .eq('is_deal', true)
+          .order('created_at', { ascending: false })
+          .limit(60)
+      : Promise.resolve({ data: [], error: null }),
     db().from('ads').select('token', { count: 'exact', head: true }),
   ]);
 
@@ -37,7 +43,7 @@ export default async function Home() {
           {deals.map((a) => {
             const pct = a.median_price ? Math.round(((a.median_price - a.price) / a.median_price) * 100) : null;
             return (
-              <a key={a.token} className="card" href={postUrl(a.token)} target="_blank" rel="noreferrer">
+              <a key={`${a.token}-${a.watch_id}`} className="card" href={postUrl(a.token)} target="_blank" rel="noreferrer">
                 {a.image ? <img src={a.image} alt="" loading="lazy" /> : null}
                 <div className="body">
                   <span className="tag">{a.watches?.label} · {ago(a.created_at)}</span>

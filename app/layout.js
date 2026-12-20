@@ -21,6 +21,7 @@ export default function RootLayout({ children }) {
           <nav>
             <a href="/">فرصت‌ها</a>
             <a href="/watches">مدل‌ها</a>
+            <a href="/users">کاربران</a>
           </nav>
         </header>
         <main>{children}</main>

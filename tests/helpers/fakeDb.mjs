@@ -1,7 +1,7 @@
 // دیتابیس جعلیِ درون‌حافظه با API شبیه supabase-js (فقط آنچه پروژه استفاده می‌کند).
 // گزینه‌ها: serverCap (سقف ردیف در هر درخواست، مثل max-rows)، hideAfter (سرور بعد از این تعداد ردیفِ select چیزی نمی‌دهد
 // ولی count کامل را می‌گوید ⇒ شبیه‌سازی داده‌ی ناقص)، failSelectRange (خطا در select صفحه‌بندی‌شده).
-export function makeDb({ tables = {}, serverCap = 1000, hideAfter = null, failSelectRange = false } = {}) {
+export function makeDb({ tables = {}, serverCap = 1000, hideAfter = null, failSelectRange = false, failCompositeUpsert = false } = {}) {
   const log = [];
   const T = Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, v.map((r) => ({ ...r }))]));
   const from = (table) => {
@@ -49,16 +49,20 @@ export function makeDb({ tables = {}, serverCap = 1000, hideAfter = null, failSe
           out = { data: null, error: null };
         } else if (st.op === 'upsert' || st.op === 'insert') {
           const arr = Array.isArray(st.payload) ? st.payload : [st.payload];
-          log.push({ op: st.op, table, n: arr.length });
+          log.push({ op: st.op, table, n: arr.length, onConflict: st.opts?.onConflict });
+          if (failCompositeUpsert && st.op === 'upsert' && String(st.opts?.onConflict || '').includes(',')) {
+            return Promise.resolve({ data: null, error: { message: 'there is no unique or exclusion constraint matching the ON CONFLICT specification' } }).then(res, rej);
+          }
           for (const r of arr) {
-            const key = st.opts?.onConflict || (table === 'bot_state' ? 'chat_id' : null);
-            const ex = key ? rows().find((x) => x[key] === r[key]) : null;
+            const keys = (st.opts?.onConflict || (table === 'bot_state' ? 'chat_id' : '')).split(',').filter(Boolean);
+            const ex = keys.length ? rows().find((x) => keys.every((k) => x[k] === r[k])) : null;
             if (ex && !st.opts?.ignoreDuplicates) Object.assign(ex, r);
-            else if (!(st.opts?.ignoreDuplicates && rows().some((x) => x.token === r.token))) rows().push({ ...r });
+            else if (!(st.opts?.ignoreDuplicates && ex)) rows().push({ ...r });
           }
           out = { data: null, error: null };
         } else {
           log.push({ op: st.op, table });
+          if (st.op === 'delete') T[table] = rows().filter((r) => !matches(r));
           out = { data: null, error: null };
         }
         return Promise.resolve(out).then(res, rej);
