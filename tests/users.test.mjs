@@ -115,11 +115,11 @@ function botDb() {
     },
   });
 }
-test('ربات: ناشناس رد می‌شود (شناسه را می‌بیند)؛ منقضی پیام تمدید می‌گیرد', async () => {
-  install(botDb());
+test('ربات: ناشناس «آزمایشی» ثبت‌نام می‌شود (نه دسترسی کامل)؛ منقضی پیام تمدید می‌گیرد', async () => {
+  const db = botDb(); install(db);
   await handleUpdate(text(9999, '/start'));
-  assert.match(msgsTo(9999)[0].text, /خصوصی/);
-  assert.match(msgsTo(9999)[0].text, /9999/);
+  assert.equal(db.tables.app_users.find((x) => x.chat_id === '9999').note, 'trial');
+  assert.equal((await U.getUser('9999')).trial, true);
   await handleUpdate(text(2003, '/start'));
   assert.match(msgsTo(2003)[0].text, /تمام شده/);
   assert.notEqual(await handleUpdate(text(2003, '🔍 اسکن الان')), 'scan');
