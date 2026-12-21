@@ -1,7 +1,7 @@
 // دیتابیس جعلیِ درون‌حافظه با API شبیه supabase-js (فقط آنچه پروژه استفاده می‌کند).
 // گزینه‌ها: serverCap (سقف ردیف در هر درخواست، مثل max-rows)، hideAfter (سرور بعد از این تعداد ردیفِ select چیزی نمی‌دهد
 // ولی count کامل را می‌گوید ⇒ شبیه‌سازی داده‌ی ناقص)، failSelectRange (خطا در select صفحه‌بندی‌شده).
-export function makeDb({ tables = {}, serverCap = 1000, hideAfter = null, failSelectRange = false, failCompositeUpsert = false } = {}) {
+export function makeDb({ tables = {}, serverCap = 1000, hideAfter = null, failSelectRange = false, failCompositeUpsert = false, rejectColumns = [] } = {}) {
   const log = [];
   const T = Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, v.map((r) => ({ ...r }))]));
   const from = (table) => {
@@ -12,7 +12,7 @@ export function makeDb({ tables = {}, serverCap = 1000, hideAfter = null, failSe
         kind === 'eq' ? r[c] === v : kind === 'in' ? v.includes(r[c]) : kind === 'notnull' ? r[c] != null : kind === 'gte' ? String(r[c]) >= String(v) : true
       );
     const b = {
-      select(cols, opts) { if (st.op === 'select') { st.wantCount = !!opts?.count; } return b; },
+      select(cols, opts) { if (st.op === 'select') { st.wantCount = !!opts?.count; st.cols = cols; } return b; },
       eq(c, v) { st.filters.push(['eq', c, v]); return b; },
       in(c, v) { st.filters.push(['in', c, v]); return b; },
       not(c, op, v) { if (op === 'is' && v === null) st.filters.push(['notnull', c]); return b; },
@@ -28,6 +28,14 @@ export function makeDb({ tables = {}, serverCap = 1000, hideAfter = null, failSe
       maybeSingle() { st.single = true; return b; },
       then(res, rej) {
         let out;
+        const colErr = (c) => ({ data: null, error: { message: `Could not find the '${c}' column of '${table}' in the schema cache` }, count: null });
+        if (st.op === 'select' && rejectColumns.some((c) => String(st.cols || '').split(',').includes(c))) {
+          return Promise.resolve(colErr(rejectColumns.find((c) => String(st.cols).split(',').includes(c)))).then(res, rej);
+        }
+        if ((st.op === 'upsert' || st.op === 'insert') && (Array.isArray(st.payload) ? st.payload : [st.payload]).some((r) => rejectColumns.some((c) => c in r))) {
+          log.push({ op: st.op + '-rejected', table });
+          return Promise.resolve(colErr(rejectColumns.find((c) => (Array.isArray(st.payload) ? st.payload : [st.payload]).some((r) => c in r)))).then(res, rej);
+        }
         if (st.op === 'select') {
           log.push({ op: 'select', table, range: st.range });
           let all = rows().filter(matches).sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)) || String(x.token).localeCompare(String(y.token)));

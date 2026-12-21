@@ -87,7 +87,7 @@ test('منبع: .limit(2000) حذف شده، fetchPool استفاده می‌ش�
 
 test('v2 هم از استخر ناقص استفاده نمی‌کند (گیت قبل از هر دو موتور است)', () => {
   const src = fs.readFileSync(new URL('../lib/scanner.js', import.meta.url), 'utf8');
-  assert.ok(src.indexOf('if (!pool.complete)') < src.indexOf("if (pricingEngine() === 'v2')"));
+  assert.ok(src.indexOf('if (!pool.complete)') < src.indexOf("if (engine === 'v2' || engine === 'v21')"));
 });
 
 // ---------- موتور پیش‌فرض: V2 ----------
@@ -149,6 +149,6 @@ test('V2 پیش‌فرض: استخر ناقص ⇒ قیمت‌گذاری نمی�
 
 test('منبع: پیش‌فرض V2 و فقط v1 صریح ⇒ V1؛ هیچ مسیری v1 را پیش‌فرض نمی‌کند', () => {
   const src = fs.readFileSync(new URL('../lib/scanner.js', import.meta.url), 'utf8');
-  assert.match(src, /=== 'v1' \? 'v1' : 'v2'/);
+  assert.match(src, /=== 'v1' \? 'v1' : v === 'v21' \|\| v === 'v2\.1' \? 'v21' : 'v2'/); // پیش‌فرضِ انتهایی v2 است
   assert.ok(!/=== 'v2' \? 'v2' : 'v1'/.test(src));
 });
