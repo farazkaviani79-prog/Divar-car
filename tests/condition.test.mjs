@@ -229,3 +229,28 @@ test('ج) فروشنده «سالم و بی‌خط و خش» ولی توضیحا
   assert.equal(r.bodyState, 'paint');
   assert.equal(r.chassisState, 'ok');
 });
+
+// ---- گزارش ارزیابی (۱ دی ۱۴۰۵): «اتاق تعویض» و «۴ یا ۵ تکه رنگ» با «بدنه سالم» ----
+import { isPromo } from '../lib/divar.js';
+test('«اتاق تعویض» و صورت‌های هم‌خانواده ⇒ آسیب شدید بدنه؛ نفی آن‌ها سالم است', () => {
+  for (const s of ['تیبا ۲مدل ۴۰۰اتاق تعویض', 'اتاق عوض شده', 'تعویض اتاق', 'اتاق تصادفی', 'اتاق جوش خورده']) {
+    const a = analyzeText(s); assert.ok(a.body.bad.length > 0, s); assert.equal(a.body.sev, 'bad', s);
+  }
+  for (const s of ['اتاق تعویض نشده', 'بدون اتاق تعویض', 'اتاق تصادفی نیست', 'اتاق سالم، تعویض روغن و لاستیک', 'اتاق سالم تعویض روغن'])
+    assert.equal(analyzeText(s).body.bad.length, 0, s);
+});
+test('«N تکه رنگ»: ۳ و بیشتر (و «چند») شدید؛ ۱ و ۲ جزئی؛ نفی بی‌اثر', () => {
+  for (const s of ['4 یا 5 تکه رنگ', '۴ تا ۵ تکه رنگ', 'سه تکه رنگ', 'چند تکه رنگ', '5 قطعه رنگ', '۴-۵ تکه رنگ']) { const a = analyzeText(s); assert.equal(a.body.sev, 'bad', s); }
+  for (const s of ['یک تکه رنگ', 'دو تکه رنگ', '2 تکه رنگی', '۱ نقطه رنگ']) { const a = analyzeText(s); assert.equal(a.body.sev, 'paint', s); }
+  for (const s of ['بدون تکه رنگ', 'هیچ تکه رنگ ندارد', 'بی تکه رنگ']) assert.equal(analyzeText(s).body.bad.length, 0, s);
+});
+test('فروشنده «سالم» ولی توضیحات «اتاق تعویض» یا «۴ یا ۵ تکه رنگ» ⇒ مغایرت، نه سالم؛ bodyState=bad', () => {
+  const json = { widgets: [{ title: 'بدنه', value: 'سالم و بی‌خط و خش' }, { title: 'شاسی‌ها', value: 'سالم و پلمپ' }] };
+  for (const d of ['تیبا ۲مدل ۴۰۰اتاق تعویض', 'ماشین تمیز\n4 یا 5 تکه رنگ']) {
+    const r = readCondition(json, d); assert.notEqual(r.condition, 'healthy', d); assert.ok(r.conflict?.body, d); assert.equal(r.bodyState, 'bad', d);
+  }
+});
+test('آگهی تبلیغاتی: نمایندگی فروش/جهت معرفی/تبلیغاتی ⇒ بله؛ سرویس یا گارانتی نمایندگی ⇒ نه', () => {
+  for (const s of ['این آگهی نمایندگی فروش خودرو است', 'جهت معرفی نمایندگی', 'آگهی تبلیغاتی', 'قیمت فیک']) assert.ok(isPromo(s), s);
+  for (const s of ['سرویس‌ها در نمایندگی انجام شده', 'گارانتی نمایندگی دارد', 'ماشین سالم و تمیز']) assert.ok(!isPromo(s), s);
+});

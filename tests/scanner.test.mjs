@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeDb, jsonResponse } from './helpers/fakeDb.mjs';
 
+process.env.VERIFY_BEFORE_ALERT = 'off'; // این فایل موضوع دیگری را می‌آزماید؛ بازخوانی قبل از هشدار در verify.test.mjs آزموده می‌شود
 process.env.SUPABASE_URL = 'http://fake';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'fake';
 process.env.BALE_BOT_TOKEN = 'T';
