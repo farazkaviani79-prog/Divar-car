@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --no-warnings --import ./tests/register.mjs --test tests/pricing.test.mjs tests/fixes.test.mjs tests/pool.test.mjs tests/scanner.test.mjs tests/routes-auth.test.mjs tests/condition.test.mjs tests/split.test.mjs tests/rotation.test.mjs tests/users.test.mjs tests/v21.test.mjs tests/sales.test.mjs tests/verify.test.mjs",
+    "test": "node --no-warnings --import ./tests/register.mjs --test tests/pricing.test.mjs tests/fixes.test.mjs tests/pool.test.mjs tests/scanner.test.mjs tests/routes-auth.test.mjs tests/condition.test.mjs tests/split.test.mjs tests/rotation.test.mjs tests/users.test.mjs tests/v21.test.mjs tests/sales.test.mjs tests/verify.test.mjs tests/feedback.test.mjs",
     "backtest": "node tests/backtest.mjs",
     "simulate": "node tests/simulate.mjs"
   },
