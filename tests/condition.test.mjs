@@ -254,3 +254,19 @@ test('آگهی تبلیغاتی: نمایندگی فروش/جهت معرفی/ت�
   for (const s of ['این آگهی نمایندگی فروش خودرو است', 'جهت معرفی نمایندگی', 'آگهی تبلیغاتی', 'قیمت فیک']) assert.ok(isPromo(s), s);
   for (const s of ['سرویس‌ها در نمایندگی انجام شده', 'گارانتی نمایندگی دارد', 'ماشین سالم و تمیز']) assert.ok(!isPromo(s), s);
 });
+
+test('«پر» = گلگیر در گفتار: «دوتا پر رنگ» رنگ جزئی، «سه تا پر رنگی» رنگ زیاد؛ «پررنگ/رنگ پر رنگ» بی‌اثر', async () => {
+  const { analyzeText } = await import('../lib/divar.js');
+  assert.equal(analyzeText('دوتا پر رنگ کاپوت لیسه').body.sev, 'paint');
+  assert.equal(analyzeText('پر راننده رنگ').body.sev, 'paint');
+  assert.equal(analyzeText('سه تا پر رنگی').body.sev, 'bad');
+  for (const t of ['رنگ سفید پر رنگ', 'ماشین پررنگ و شیک', 'سالم پر قدرت', 'پر رنگ']) assert.equal(analyzeText(t).body.sev, null, t);
+});
+
+test('«دوتا در رنگ» = دو درب رنگ‌شده؛ «در رنگ و بدنه سالم»/«در رنگ سفید»/«دو در رنگ» (مبهم) بی‌اثر', async () => {
+  const { analyzeText } = await import('../lib/divar.js');
+  assert.equal(analyzeText('دوتا در رنگ کاپوت لیسه').body.sev, 'paint');
+  assert.equal(analyzeText('دو تا در جلو رنگ').body.sev, 'paint');
+  assert.equal(analyzeText('سه تا در رنگی').body.sev, 'bad');
+  for (const t of ['در رنگ و بدنه سالم', 'در رنگ سفید', 'دو در رنگ', 'دوتا در رنگ سفید']) assert.equal(analyzeText(t).body.sev, null, t);
+});
