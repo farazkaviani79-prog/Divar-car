@@ -18,3 +18,22 @@ test('بدون دیده‌بان فعال ⇒ خلاصه‌ی خالی و بدو
   assert.deepEqual(s, []);
   assert.match(logs.at(-1), /watches=0/);
 });
+
+test('شکست ارسال بله در لاگ می‌آید ولی توکن هرگز چاپ نمی‌شود', async () => {
+  const { baleCall } = await import('../lib/bale.js');
+  process.env.BALE_BOT_TOKEN = 'SECRET123TOKEN';
+  const errs = [];
+  const orig = console.error;
+  console.error = (...a) => errs.push(a.join(' '));
+  const f = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => ({ status: 403, json: async () => ({ ok: false, description: 'Forbidden SECRET123TOKEN' }) });
+    await baleCall('sendMessage', {});
+    globalThis.fetch = async () => { throw Object.assign(new Error('fetch failed'), { cause: { code: 'ECONNRESET' } }); };
+    await baleCall('sendPhoto', {});
+  } finally { console.error = orig; globalThis.fetch = f; delete process.env.BALE_BOT_TOKEN; }
+  assert.equal(errs.length, 2);
+  assert.match(errs[0], /http=403/);
+  assert.match(errs[1], /ECONNRESET/);
+  assert.ok(!errs.join('\n').includes('SECRET123TOKEN'));
+});
