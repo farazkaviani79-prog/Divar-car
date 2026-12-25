@@ -1,0 +1,33 @@
+# محتوای پیشنهادی .github/workflows/scan.yml (جایگزین کامل فایل فعلی).
+# اسکن مستقیماً روی رانر GitHub اجرا می‌شود؛ هیچ مصرفی از Vercel ندارد.
+name: Divar scan
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"   # هر ۲۰ دقیقه
+  workflow_dispatch:
+
+concurrency:
+  group: divar-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Supabase client
+        run: npm install --no-save --no-audit --no-fund @supabase/supabase-js@2
+      - name: Run scan
+        run: node --no-warnings --import ./scripts/register-run.mjs scripts/run-scan.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
+          BALE_CHAT_ID: ${{ secrets.BALE_CHAT_ID }}
+          PRICING_ENGINE: ${{ vars.PRICING_ENGINE }}
+          FEEDBACK_BUTTONS: ${{ vars.FEEDBACK_BUTTONS }}
